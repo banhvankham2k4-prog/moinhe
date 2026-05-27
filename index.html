@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔧 DELTA ROBOT CONTROL - FIREBASE REALTIME</title>
+    <style>
+        /* ================= GENERAL STYLES ================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #1e1e1e;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            width: 100%;
+            max-width: 1300px;
+        }
+
+        /* ================= LEFT COLUMN ================= */
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        #status-label {
+            font-size: 26px;
+            font-weight: bold;
+            text-align: center;
+            color: #ffaa00;
+            padding: 5px;
+        }
+
+        .video-container {
+            width: 640px;
+            height: 480px;
+            background-color: #000;
+            border: 4px solid #00ff88;
+            border-radius: 12px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .video-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        #count-label {
+            font-size: 18px;
+            font-weight: bold;
+            padding: 15px;
+            background-color: #2d2d2d;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .queue-section {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: bold;
+            color: #bbb;
+        }
+
+        #queue-list {
+            background-color: #2d2d2d;
+            border-radius: 8px;
+            height: 90px;
+            overflow-y: auto;
+            list-style: none;
+            padding: 10px;
+            border: 1px solid #444;
+        }
+
+        #queue-list li {
+            padding: 4px 8px;
+            margin-bottom: 4px;
+            background: #3a3a3a;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        /* ================= RIGHT COLUMN ================= */
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-group {
+            background-color: #2d2d2d;
+            border: 2px solid #444;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .control-group-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #00ff88;
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .span-2 {
+            grid-column: span 2;
+        }
+
+        button {
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffffff;
+            background-color: #333;
+            border: 3px solid #555;
+            border-radius: 12px;
+            cursor: pointer;
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            border: 3px solid #00ff88;
+            background-color: #3e3e3e;
+        }
+
+        .btn-start { background-color: #1b4332; }
+        .btn-stop { background-color: #4c1d1d; }
+        
+        .toggle-off { background-color: #666666; border-color: #555; }
+        .toggle-on-belt { background-color: #00cc00; border-color: #00ff88; }
+        .toggle-on-suction { background-color: #aa00ff; border-color: #cc88ff; }
+
+        .log-section {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        #log-box {
+            background-color: #111;
+            border: 1px solid #444;
+            border-radius: 8px;
+            height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .log-green { color: #00ff88; }
+        .log-orange { color: #ffaa00; }
+        .log-purple { color: #cc88ff; }
+        .log-red { color: #ff5555; }
+        .log-cyan { color: #00ffff; }
+        .log-white { color: #ffffff; }
+    </style>
+</head>
+<body>
+
+    <div class="main-layout">
+        
+        <div class="left-column">
+            <div id="status-label">🟡 ĐANG KẾT NỐI FIREBASE...</div>
+            
+            <div class="video-container">
+                <img id="webcam-stream" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Webcam Feed">
+            </div>
+            
+            <div id="count-label">
+                💊 Panadol: <span id="count-panadol">0</span> | 
+                💊 Extra: <span id="count-extra">0</span> | 
+                💊 Paramax: <span id="count-paramax">0</span>
+            </div>
+            
+            <div class="queue-section">
+                <div class="section-title">📋 Queue đang chờ (Nhận lệnh từ Robot):</div>
+                <ul id="queue-list"></ul>
+            </div>
+        </div>
+
+        <div class="right-column">
+            <div class="control-group">
+                <div class="control-group-title">Điều khiển PC + Manual (Gửi Firebase)</div>
+                
+                <div class="button-grid">
+                    <button id="btn-start" class="btn-start span-2">▶ START HỆ THỐNG</button>
+                    <button id="btn-stop" class="btn-stop span-2">⏹ STOP HỆ THỐNG</button>
+                    
+                    <button id="btn-home">🏠 HOME ROBOT</button>
+                    <button id="btn-clear">🗑 Clear Log</button>
+                    
+                    <button id="btn-cycle1">💊 Cycle 1 - Panadol</button>
+                    <button id="btn-cycle2">💊 Cycle 2 - Extra</button>
+                    
+                    <button id="btn-cycle3" class="span-2">💊 Cycle 3 - Paramax</button>
+                    
+                    <button id="btn-belt" class="span-2 toggle-off">🏎️ BĂNG TẢI OFF</button>
+                    <button id="btn-suction" class="span-2 toggle-off">🪫 BƠM HÚT OFF</button>
+                    <button id="btn-stream" class="span-2">📡 Stream Webcam to Web: OFF</button>
+                </div>
+            </div>
+
+            <div class="log-section">
+                <div class="section-title">📜 Log hoạt động thời gian thực:</div>
+                <div id="log-box"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        // Import các hàm cần thiết từ thư viện Firebase chính thức
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+        // Cấu hình Firebase của bạn
+        const firebaseConfig = {
+            apiKey: "AIzaSyA1jJzAZ84umC8lq1a2aiwN5JDgznudQU0",
+            authDomain: "xu-ly-moi.firebaseapp.com",
+            databaseURL: "https://xu-ly-moi-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "xu-ly-moi"
+        };
+
+        // Khởi tạo ứng dụng Firebase và Realtime Database
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        // Trạng thái cục bộ của thiết bị toggle
+        let statusStates = {
+            belt: false,
+            suction: false,
+            stream: false
+        };
+
+        // --- HÀM THỰC THI LOG ---
+        function addLog(text, colorClass = 'log-white') {
+            const logBox = document.getElementById('log-box');
+            const timeStamp = new Date().toLocaleTimeString();
+            logBox.innerHTML += `<span class="${colorClass}">[${timeStamp}] ${text}</span><br>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // --- HÀM GỬI LỆNH LÊN FIREBASE (`/commands/action.json`) ---
+        function sendCommand(cmdValue) {
+            set(ref(db, 'commands/action'), cmdValue)
+                .then(() => {
+                    addLog(`📤 ĐÃ ĐẨY LỆNH LÊN FIREBASE: "${cmdValue.toUpperCase()}"`, 'log-purple');
+                })
+                .catch((error) => {
+                    addLog(`❌ Thất bại khi gửi lệnh: ${error.message}`, 'log-red');
+                });
+        }
+
+        // ================= GẮN SỰ KIỆN CHO CÁC NÚT BẤM =================
+        document.getElementById('btn-start').addEventListener('click', () => sendCommand('start'));
+        document.getElementById('btn-stop').addEventListener('click', () => sendCommand('stop'));
+        document.getElementById('btn-home').addEventListener('click', () => sendCommand('home'));
+        document.getElementById('btn-cycle1').addEventListener('click', () => sendCommand('cycle1'));
+        document.getElementById('btn-cycle2').addEventListener('click', () => sendCommand('cycle2'));
+        document.getElementById('btn-cycle3').addEventListener('click', () => sendCommand('cycle3'));
+        
+        document.getElementById('btn-clear').addEventListener('click', () => {
+            document.getElementById('log-box').innerHTML = '';
+        });
+
+        // Toggle Băng Tải
+        document.getElementById('btn-belt').addEventListener('click', () => {
+            statusStates.belt = !statusStates.belt;
+            const btn = document.getElementById('btn-belt');
+            if (statusStates.belt) {
+                btn.className = 'span-2 toggle-on-belt';
+                btn.innerText = '🏎️ BĂNG TẢI ON';
+                sendCommand('belt_on');
+            } else {
+                btn.className = 'span-2 toggle-off';
+                btn.innerText = '🏎️ BĂNG TẢI OFF';
+                sendCommand('belt_off');
+            }
+        });
+
+        // Toggle Bơm hút
+        document.getElementById('btn-suction').addEventListener('click', () => {
+            statusStates.suction = !statusStates.suction;
+            const btn = document.getElementById('btn-suction');
+            if (statusStates.suction) {
+                btn.className = 'span-2 toggle-on-suction';
+                btn.innerText = '🪫 BƠM HÚT ON';
+                sendCommand('suction_on');
+            } else {
+                btn.className = 'span-2 toggle-off';
+                btn.innerText = '🪫 BƠM HÚT OFF';
+                sendCommand('suction_off');
+            }
+        });
+
+        // Toggle Stream
+        document.getElementById('btn-stream').addEventListener('click', () => {
+            statusStates.stream = !statusStates.stream;
+            const btn = document.getElementById('btn-stream');
+            if (statusStates.stream) {
+                btn.innerText = '📡 Stream Webcam to Web: ON';
+                sendCommand('stream_on');
+            } else {
+                btn.innerText = '📡 Stream Webcam to Web: OFF';
+                sendCommand('stream_off');
+            }
+        });
+
+
+        // ================= LẮNG NGHE DỮ LIỆU ĐỒNG BỘ TỪ ROBOT (REALTIME LISTENERS) =================
+
+        // 1. Lắng nghe trạng thái chữ truyền từ nhánh `/status/message`
+        onValue(ref(db, 'status/message'), (snapshot) => {
+            const message = snapshot.val();
+            if (message) {
+                const statusLabel = document.getElementById('status-label');
+                statusLabel.innerText = message;
+                
+                // Đổi màu chữ động theo thông báo hệ thống
+                if (message.includes('CHẠY') || message.includes('RUNNING')) {
+                    statusLabel.style.color = '#00ff88';
+                } else if (message.includes('DỪNG') || message.includes('STOP')) {
+                    statusLabel.style.color = '#ffaa00';
+                } else if (message.includes('LỖI')) {
+                    statusLabel.style.color = '#ff5555';
+                }
+                addLog(`🤖 Hệ thống báo: ${message}`, 'log-white');
+            }
+        });
+
+        // 2. Lắng nghe số lượng đếm thuốc thực tế của Model tại `/status/counts`
+        // Nhận diện theo các key python gửi lên gồm: panodol, extra, paralmax
+        onValue(ref(db, 'status/counts'), (snapshot) => {
+            const counts = snapshot.val();
+            if (counts) {
+                document.getElementById('count-panadol').innerText = counts.panodol !== undefined ? counts.panodol : (counts.panadol || 0);
+                document.getElementById('count-extra').innerText = counts.extra || 0;
+                document.getElementById('count-paramax').innerText = counts.paralmax !== undefined ? counts.paralmax : (counts.paramax || 0);
+                addLog(`📊 Đã cập nhật số lượng đếm từ Python.`, 'log-green');
+            }
+        });
+
+        // 3. Lắng nghe Base64 Camera và render hình ảnh tại `/camera/live_frame`
+        const imgElement = document.getElementById('webcam-stream');
+        onValue(ref(db, 'camera/live_frame'), (snapshot) => {
+            const base64Data = snapshot.val();
+            if (base64Data && base64Data.trim() !== "") {
+                // Gán trực tiếp chuỗi base64 vào thuộc tính src của thẻ IMG để hiển thị thành luồng video live
+                imgElement.src = `data:image/jpeg;base64,${base64Data}`;
+            }
+        });
+
+        // Thông báo kết nối thành công ban đầu trên giao diện Log
+        addLog("⚡ Đã kết nối thành công cổng Firebase Realtime Database!", "log-cyan");
+
+    </script>
+</body>
+</html>
